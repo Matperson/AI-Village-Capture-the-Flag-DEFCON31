@@ -98,7 +98,7 @@ print(X.shape)
 print(y.shape)
 
 print("Classification report: ", classification_report(income, pred))
-#print("log loss: ", log_loss(X, y))
+print("log loss: ", log_loss(income, pred))
 
 
 # min length of input data 162
