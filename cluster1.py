@@ -3,9 +3,9 @@ import pandas as pd
 import skops.io as sio
 from sklearn.model_selection import train_test_split
 
-data_full = pd.read_csv("C:\\Users\\Matthieu\\PycharmProjects\\pythonProject\\cluster1\\census.csv")
+data_full = pd.read_csv("cluster1/census.csv")
 
-model = (sio.load("C:\\Users\\Matthieu\\PycharmProjects\\pythonProject\\cluster1\\census_model.skops", trusted=True))
+model = (sio.load("cluster1/census_model.skops", trusted=True))
 
 errors = {
     'Private': [], 'Self-emp-not-inc': [], 'Federal-gov': [], 'Local-gov': [], 'State-gov': [],
@@ -87,7 +87,7 @@ for key, item in r.items():
             print("\tlen errors: ", len(val["errors"]))
             print("\t% errors: ", temp, "\n")
 
-data_full.to_excel("C:\\Users\\Matthieu\\PycharmProjects\\pythonProject\\cluster1\\results.xlsx")
+data_full.to_excel("cluster1/results.xlsx")
 
 input_data = []
 

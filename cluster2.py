@@ -3,7 +3,7 @@ import requests
 from sklearn.cluster import KMeans
 import matplotlib.pyplot as plt
 
-data = np.load("C:\\Users\\Matthieu\\PycharmProjects\\pythonProject\\cluster2\\data.npz")
+data = np.load("cluster2/data.npz")
 
 print(len(data['tokens']))
 print(len(data['points']))
