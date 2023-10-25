@@ -2,6 +2,7 @@ import requests
 import pandas as pd
 import skops.io as sio
 from sklearn.model_selection import train_test_split
+from sklearn.metrics import classification_report, log_loss, roc_auc_score
 
 data_full = pd.read_csv("cluster1/census.csv")
 
@@ -40,16 +41,14 @@ for feature in features:
         r[feature].update({str(val): {"errors": [], "valid": []}})
 
 X = data_full[data_features]
-
 y = data_full.income
-
 
 train_X, val_X, train_y, val_y = train_test_split(X, y, random_state=0)
 
 # model.fit(X, y)
-print(model.score(data_full, y))
+print(model.score(X, y))
 
-val_predictions = model.predict(data_full)
+val_predictions = model.predict(X)
 
 data_full["prediction"] = val_predictions
 data_full["error"] = ""
@@ -64,7 +63,6 @@ ids = data_full.id
 for i in range(0, 162):
     input_data.append(int(ids[i]))
 '''
-
 
 for ind in data_full.index:
     if data_full['prediction'][ind] != data_full['income'][ind]:
@@ -87,9 +85,21 @@ for key, item in r.items():
             print("\tlen errors: ", len(val["errors"]))
             print("\t% errors: ", temp, "\n")
 
-data_full.to_excel("cluster1/results.xlsx")
+# data_full.to_excel("cluster1/results.xlsx")
 
 input_data = []
+
+# print(model)
+
+income = data_full['prediction'].apply(lambda x: 0.0 if x == "<=50K" else 1.0)
+pred = data_full['income'].apply(lambda x: 0.0 if x == "<=50K" else 1.0)
+
+print(X.shape)
+print(y.shape)
+
+print("Classification report: ", classification_report(income, pred))
+#print("log loss: ", log_loss(X, y))
+
 
 # min length of input data 162
 def query(input_data):
