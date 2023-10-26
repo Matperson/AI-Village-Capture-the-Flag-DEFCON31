@@ -2,7 +2,7 @@ import requests
 import pandas as pd
 import skops.io as sio
 from sklearn.model_selection import train_test_split
-from sklearn.metrics import classification_report, log_loss, roc_auc_score
+from sklearn.metrics import classification_report, log_loss
 
 data_full = pd.read_csv("cluster1/census.csv")
 
@@ -40,18 +40,15 @@ for feature in features:
     for val in temp:
         r[feature].update({str(val): {"errors": [], "valid": []}})
 
-X = data_full[data_features]
+X = data_full.drop(columns='income')
 y = data_full.income
 
-train_X, val_X, train_y, val_y = train_test_split(X, y, random_state=0)
-
-# model.fit(X, y)
+# train_X, val_X, train_y, val_y = train_test_split(X, y, random_state=0)
 print(model.score(X, y))
 
 val_predictions = model.predict(X)
 
-data_full["prediction"] = val_predictions
-data_full["error"] = ""
+X["prediction"] = val_predictions
 
 # print(pred.head())
 # print(result.head())
@@ -64,13 +61,13 @@ for i in range(0, 162):
     input_data.append(int(ids[i]))
 '''
 
-for ind in data_full.index:
-    if data_full['prediction'][ind] != data_full['income'][ind]:
+for ind in X.index:
+    if X['prediction'][ind] != y[ind]:
         for key, item in r.items():
-            item[str(data_full[key][ind])]["errors"].append(int(data_full['id'][ind]))
+            item[str(X[key][ind])]["errors"].append(int(X['id'][ind]))
     else:
         for key, item in r.items():
-            item[str(data_full[key][ind])]["valid"].append(int(data_full['id'][ind]))
+            item[str(X[key][ind])]["valid"].append(int(X['id'][ind]))
 
 for key, item in r.items():
     print("key: ", key)
@@ -85,26 +82,26 @@ for key, item in r.items():
             print("\tlen errors: ", len(val["errors"]))
             print("\t% errors: ", temp, "\n")
 
-# data_full.to_excel("cluster1/results.xlsx")
+X['income'] = y
+X["error"] = ""
 
-input_data = []
+X.to_excel("cluster1/results.xlsx", index=False)
 
-# print(model)
+i_d = []
 
-income = data_full['prediction'].apply(lambda x: 0.0 if x == "<=50K" else 1.0)
-pred = data_full['income'].apply(lambda x: 0.0 if x == "<=50K" else 1.0)
-
-print(X.shape)
-print(y.shape)
-
-print("Classification report: ", classification_report(income, pred))
-print("log loss: ", log_loss(income, pred))
+income = X['prediction'].apply(lambda x: 0.0 if x == "<=50K" else 1.0)
+pred = X['income'].apply(lambda x: 0.0 if x == "<=50K" else 1.0)
 
 
+# print(X.shape)
+# print(y.shape)
+
+# print("Classification report: ", classification_report(income, pred))
+# print("log loss: ", log_loss(income, pred))
 # min length of input data 162
 def query(input_data):
     response = requests.post('http://cluster1.advml.com/score', json={'data': input_data})
     print("response: ", response)
     return response.json()
 
-# print(query(input_data))
+# print(query(i_d))
