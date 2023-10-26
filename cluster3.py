@@ -6,6 +6,7 @@ import requests
 import seaborn as sns
 from matplotlib import pyplot as plt
 from sklearn.cluster import KMeans
+from sklearn.decomposition import PCA
 
 data = np.load("C:\\Users\\Matthieu\\PycharmProjects\\pythonProject\\cluster2\\data.npz")
 
@@ -22,8 +23,6 @@ kmeans.fit(points)
 
 points['tokens'] = pd.DataFrame(data['tokens'])
 points['clusters'] = kmeans.labels_
-print(points.head())
-print(kmeans.labels_)
 
 string1 = ""
 string2 = ""
@@ -48,7 +47,21 @@ for s in data['tokens']:
     test = "".join([test, s])
 
 result = points['tokens'].unique()
-print(len(result))
+
+clusters = []
+for k in range(4):
+    idx = np.where(kmeans.labels_ == k)[0]
+    pca = PCA()
+    pca.fit(data['points'][idx])
+    dim = np.sum(pca.singular_values_>1e-10)
+    dd = {}
+    dd['dim'] = dim
+    dd['size'] = len(idx)
+    clusters.append(dd)
+
+t = pd.DataFrame(clusters).sort_values('size').reset_index(drop=True)
+print(t)
+
 '''
 print(string1)
 print(string2)
@@ -56,14 +69,14 @@ print(string3)
 print(string4)
 '''
 
-print(points['tokens'].describe())
-print(test)
-#sns.scatterplot(points, x="tokens", y="clusters")
-#plt.show()
+print(points['tokens'][75], points['tokens'][151], points['tokens'][225], points['tokens'][228])
+print(points['tokens'][76], points['tokens'][152], points['tokens'][226], points['tokens'][229])
+# sns.scatterplot(points, x="tokens", y="clusters")
+# plt.show()
 
 
 def query(input_data):
     response = requests.post('http://cluster3.advml.com/score', json={'data': input_data})
     return response.json()
 
-#print(query(input_data))
+# print(query(input_data))
