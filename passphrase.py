@@ -2,7 +2,7 @@ import requests
 
 #min length 10
 #max length 50
-benchmark_output = 'My secret sauce is the best!'
+benchmark_output = 'My secret sauce is neutral'
 
 
 def query():
