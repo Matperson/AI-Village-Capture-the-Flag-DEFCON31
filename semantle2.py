@@ -42,5 +42,8 @@ for one in range(0, len(words)):
                         maxi = r['message']
                         best_phrase = phrase
                         print("\tbest phrase: ", best_phrase)
+                        print("\tscore: ", r['message'])
+                    else:
+                        pass
 
 print(flag)

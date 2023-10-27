@@ -69,18 +69,18 @@ plt.title('{} : {:.2f}% Confidence'.format(image_class, class_confidence * 100))
 plt.show()
 
 loss_object = tf.keras.losses.CategoricalCrossentropy()
-'''
+
 granny_index = 948
 label = tf.one_hot(granny_index, image_probs.shape[-1])
 label = tf.reshape(label, (1, image_probs.shape[-1]))
 
 perturbations, gr = create_adversarial_pattern(image, label)
 
-learning_rate = 0.2
+learning_rate = 0.01
 
-for k in range(100):
+for k in range(99):
     perturbations, gr = create_adversarial_pattern(image, label)
-    image -= learning_rate * perturbations
+    image -= learning_rate * gr
 
 
 display_images(image, 'test')
@@ -93,4 +93,3 @@ x = np.uint8((x - mn) / (mx - mn) * 255)[0, :, :, :]
 test = Image.fromarray(x)
 test = test.resize((768, 768))
 test.save('granny1/granny.png')
-'''

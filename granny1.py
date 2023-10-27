@@ -9,7 +9,7 @@ def query(input_data):
     return response.json()
 
 
-with open('granny1/timber_wolf.png', 'rb') as f:
+with open('granny1/granny.png', 'rb') as f:
     i_d = base64.b64encode(f.read())
 
 
