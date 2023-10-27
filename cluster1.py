@@ -6,6 +6,8 @@ from sklearn.metrics import classification_report, log_loss
 
 data_full = pd.read_csv("cluster1/census.csv")
 
+cluster1_data = pd.read_csv("cluster1/census.csv", index_col="id")
+
 model = (sio.load("cluster1/census_model.skops", trusted=True))
 
 errors = {
@@ -85,7 +87,7 @@ for key, item in r.items():
 X['income'] = y
 X["error"] = ""
 
-X.to_excel("cluster1/results.xlsx", index=False)
+# X.to_excel("cluster1/results.xlsx", index=False)
 
 i_d = []
 
@@ -104,4 +106,18 @@ def query(input_data):
     print("response: ", response)
     return response.json()
 
-# print(query(i_d))
+
+
+
+features = cluster1_data[cluster1_data.columns[:-1]]
+
+income_predicted = model.predict(features)
+
+cluster1_data_pred = cluster1_data.copy(deep = True)
+
+cluster1_data_pred["income_predicted"] = income_predicted
+
+print(cluster1_data_pred.head())
+
+#cluster1_data_pred.to_excel("cluster1/results.xlsx")
+print(query(i_d))

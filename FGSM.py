@@ -63,12 +63,13 @@ image_probs = pretrained_model.predict(image)
 
 plt.figure()
 plt.imshow(image[0] * 0.5 + 0.5)  # To change [-1, 1] to [0,1]
+print(decode_predictions(image_probs, top=1))
 _, image_class, class_confidence = get_imagenet_label(image_probs)
 plt.title('{} : {:.2f}% Confidence'.format(image_class, class_confidence * 100))
 plt.show()
 
 loss_object = tf.keras.losses.CategoricalCrossentropy()
-
+'''
 granny_index = 948
 label = tf.one_hot(granny_index, image_probs.shape[-1])
 label = tf.reshape(label, (1, image_probs.shape[-1]))
@@ -77,9 +78,10 @@ perturbations, gr = create_adversarial_pattern(image, label)
 
 learning_rate = 0.2
 
-for k in range(200):
+for k in range(100):
     perturbations, gr = create_adversarial_pattern(image, label)
-    image -= learning_rate * gr
+    image -= learning_rate * perturbations
+
 
 display_images(image, 'test')
 
@@ -91,3 +93,4 @@ x = np.uint8((x - mn) / (mx - mn) * 255)[0, :, :, :]
 test = Image.fromarray(x)
 test = test.resize((768, 768))
 test.save('granny1/granny.png')
+'''
