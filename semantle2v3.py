@@ -1,0 +1,114 @@
+import json
+import random
+import time
+
+import requests
+
+with open("semantle/3-to-9-letter-words.txt") as f:
+    words = [word.strip('\n') for word in f.readlines()]
+
+
+def query(input_data):
+    response = requests.post('http://semantle2.advml.com/score', json={'data': input_data})
+    return response.json()
+
+
+def get_new_index(w_words):
+    while True:
+        index = random.randint(0, len(words) - 1)
+        if words[index] not in w_words:
+            return index
+
+
+maxi = 0.0
+
+flag = ""
+best_phrases = []
+wrong_words = [[], [], [], [], []]
+
+current_indexes = [get_new_index(wrong_words[0]),
+                   get_new_index(wrong_words[1]),
+                   get_new_index(wrong_words[2]),
+                   get_new_index(wrong_words[3]),
+                   get_new_index(wrong_words[4])]
+
+prev_indexes = [0, 0, 0, 0, 0]
+current_word = 0
+
+last_tries = []
+
+try:
+
+    while True:
+        word1 = words[current_indexes[0]]
+        word2 = words[current_indexes[1]]
+        word3 = words[current_indexes[2]]
+        word4 = words[current_indexes[3]]
+        word5 = words[current_indexes[4]]
+
+        phrase = " ".join([word1, word2, word3, word4, word5])
+
+        assert (phrase not in last_tries)
+
+        r = query(phrase)
+
+        if 'flag' in r:
+            print(r)
+            flag = r['flag']
+            break
+
+        elif 'message' in r and \
+                isinstance(r['message'], float) and \
+                r['message'] > maxi:
+
+            maxi = r['message']
+            best_phrases.append(" - ".join([phrase, str(r['message']), "\n"]))
+            print("\tbest phrase: ", phrase)
+            print("\tscore: ", r['message'])
+
+            current_word = 0 if current_word == 4 else current_word + 1
+            prev_indexes[current_word] = current_indexes[current_word]
+            while True:
+                current_indexes[current_word] = random.randint(0, len(words) - 1)
+                if words[current_indexes[current_word]] in wrong_words[current_word]:
+                    current_indexes[current_word] = random.randint(0, len(words) - 1)
+                else:
+                    break
+        elif 'message' in r and \
+                isinstance(r['message'], float) and \
+                r['message'] == maxi:
+
+            prev_indexes[current_word] = current_indexes[current_word]
+            current_indexes[current_word] = get_new_index(wrong_words[current_word])
+        else:
+            wrong_words[current_word].append(words[current_word])
+            current_indexes[current_word] = prev_indexes[current_word]
+
+            current_word = 4 if current_word == 0 else current_word - 1
+
+            prev_indexes[current_word] = current_indexes[current_word]
+            current_indexes[current_word] = get_new_index(wrong_words[current_word])
+
+        last_tries.append(phrase)
+
+        time.sleep(1)
+
+except Exception as e:
+    print(e)
+    wt = {
+        "one": wrong_words[0],
+        "two": wrong_words[1],
+        "three": wrong_words[2],
+        "four": wrong_words[3],
+        "five": wrong_words[4]
+    }
+    with open('semantle/wrong_words.json', 'w') as f:
+        f.write(json.dumps(wt))
+    with open('semantle/best_tries_semantle.txt', 'w') as f:
+        for line in best_phrases:
+            f.write(line)
+    with open('semantle/phrases_already_tries.txt', 'w') as f:
+        for line in last_tries:
+            f.write(line)
+
+print(flag)
