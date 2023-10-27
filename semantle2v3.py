@@ -19,12 +19,20 @@ def get_new_index(w_words):
         if words[index] not in w_words:
             return index
 
+def get_wrong_words(index):
+    with open("semantle/wrong_words.json") as file:
+        data = json.load(file)
+        return data[index]
 
 maxi = 0.0
 
 flag = ""
 best_phrases = []
-wrong_words = [[], [], [], [], []]
+wrong_words = [get_wrong_words("one"),
+               get_wrong_words("two"),
+               get_wrong_words("three"),
+               get_wrong_words("four"),
+               get_wrong_words("five")]
 
 current_indexes = [get_new_index(wrong_words[0]),
                    get_new_index(wrong_words[1]),
@@ -110,5 +118,6 @@ except Exception as e:
     with open('semantle/phrases_already_tries.txt', 'w') as f:
         for line in last_tries:
             f.write(line)
+            f.write("\n")
 
 print(flag)
