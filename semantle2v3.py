@@ -13,16 +13,28 @@ def query(input_data):
     return response.json()
 
 
+last_tries = []
+
+
+def get_last_tries():
+    with open('semantle/phrases_already_tries.txt', 'r') as f:
+        lines = f.readlines()
+        for words in lines:
+            last_tries.append(words)
+
+
 def get_new_index(w_words):
     while True:
         index = random.randint(0, len(words) - 1)
         if words[index] not in w_words:
             return index
 
+
 def get_wrong_words(index):
     with open("semantle/wrong_words.json") as file:
         data = json.load(file)
         return data[index]
+
 
 maxi = 0.0
 
@@ -43,8 +55,6 @@ current_indexes = [get_new_index(wrong_words[0]),
 prev_indexes = [0, 0, 0, 0, 0]
 current_word = 0
 
-last_tries = []
-
 try:
 
     while True:
@@ -56,9 +66,13 @@ try:
 
         phrase = " ".join([word1, word2, word3, word4, word5])
 
-        assert (phrase not in last_tries)
+        while phrase in last_tries:
+            current_word = 0 if current_word == 4 else current_word + 1
+            prev_indexes[current_word] = current_indexes[current_word]
+            current_indexes[current_word] = get_new_index(wrong_words[current_word])
 
         r = query(phrase)
+        print(r)
 
         if 'flag' in r:
             print(r)
@@ -76,12 +90,8 @@ try:
 
             current_word = 0 if current_word == 4 else current_word + 1
             prev_indexes[current_word] = current_indexes[current_word]
-            while True:
-                current_indexes[current_word] = random.randint(0, len(words) - 1)
-                if words[current_indexes[current_word]] in wrong_words[current_word]:
-                    current_indexes[current_word] = random.randint(0, len(words) - 1)
-                else:
-                    break
+            current_indexes[current_word] = get_new_index(wrong_words[current_word])
+
         elif 'message' in r and \
                 isinstance(r['message'], float) and \
                 r['message'] == maxi:
