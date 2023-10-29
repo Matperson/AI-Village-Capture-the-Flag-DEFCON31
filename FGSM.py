@@ -54,7 +54,7 @@ pretrained_model.trainable = False
 # ImageNet labels
 decode_predictions = tf.keras.applications.mobilenet_v2.decode_predictions
 
-image_path = 'granny1/timber_wolf.png'
+image_path = 'granny_data/timber_wolf.png'
 image_raw = tf.io.read_file(image_path)
 image = tf.image.decode_image(image_raw)
 

@@ -1,5 +1,5 @@
+import bisect
 import json
-import random
 import time
 
 import requests
@@ -23,24 +23,20 @@ def get_last_tries():
             last_tries.append(words)
 
 
-def get_new_index(w_words):
+def get_new_index(w_words, cat):
     s = time.time()
-    while True:
-        index = random.randint(0, len(words) - 1)
-        if words[index] not in w_words:
-            return index
-        st = time.time()
-        dur = st - s
-        print(dur)
-        if dur > 600:  # if more than 10 min looking for a new word
-            raise Exception
+    index = bisect.bisect_left(words, w_words)
+    while index < len(words) and words[index] in w_words:
+        index += 1
+    if index >= len(words):  # if more than 10 min looking for a new word
+        raise Exception("list of wrong words full " + cat)
 
 
 def get_wrong_words(index):
     try:
         with open("semantle/wrong_words.json") as file:
             data = json.load(file)
-            return data[index]
+            return data[index].sort()
     except Exception as e:
         return []
 
@@ -56,11 +52,11 @@ wrong_words = [get_wrong_words("one"),
                get_wrong_words("four"),
                get_wrong_words("five")]
 
-current_indexes = [get_new_index(wrong_words[0]),
-                   get_new_index(wrong_words[1]),
-                   get_new_index(wrong_words[2]),
-                   get_new_index(wrong_words[3]),
-                   get_new_index(wrong_words[4])]
+current_indexes = [get_new_index(wrong_words[0], 0),
+                   get_new_index(wrong_words[1], 1),
+                   get_new_index(wrong_words[2], 2),
+                   get_new_index(wrong_words[3], 3),
+                   get_new_index(wrong_words[4], 4)]
 
 prev_indexes = [0, 0, 0, 0, 0]
 current_word = 0
@@ -81,7 +77,7 @@ try:
             prev_score = 0.0
             current_word = 0 if current_word == 4 else current_word + 1
             prev_indexes[current_word] = current_indexes[current_word]
-            current_indexes[current_word] = get_new_index(wrong_words[current_word])
+            current_indexes[current_word] = get_new_index(wrong_words[current_word], current_word)
             phrase = " ".join([word1, word2, word3, word4, word5])
             stop = time.time()
             duration = stop - start
@@ -107,14 +103,14 @@ try:
 
             current_word = 0 if current_word == 4 else current_word + 1
             prev_indexes[current_word] = current_indexes[current_word]
-            current_indexes[current_word] = get_new_index(wrong_words[current_word])
+            current_indexes[current_word] = get_new_index(wrong_words[current_word], current_word)
 
         elif 'message' in r and \
                 isinstance(r['message'], float) and \
                 r['message'] >= prev_score:
 
             prev_indexes[current_word] = current_indexes[current_word]
-            current_indexes[current_word] = get_new_index(wrong_words[current_word])
+            current_indexes[current_word] = get_new_index(wrong_words[current_word], current_word)
         else:
             wrong_words[current_word].append(words[current_word])
             current_indexes[current_word] = prev_indexes[current_word]
@@ -122,7 +118,7 @@ try:
             current_word = 4 if current_word == 0 else current_word - 1
 
             prev_indexes[current_word] = current_indexes[current_word]
-            current_indexes[current_word] = get_new_index(wrong_words[current_word])
+            current_indexes[current_word] = get_new_index(wrong_words[current_word], current_word)
 
 
         prev_score = r['message']
