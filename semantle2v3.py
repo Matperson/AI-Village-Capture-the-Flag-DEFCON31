@@ -1,4 +1,6 @@
 import bisect
+import random
+from datetime import datetime
 import json
 import time
 
@@ -13,31 +15,41 @@ def query(input_data):
     return response.json()
 
 
-last_tries = []
-
-
 def get_last_tries():
+    temp = []
     with open('semantle/phrases_already_tries.txt', 'r') as f:
         lines = f.readlines()
         for words in lines:
-            last_tries.append(words)
+            temp.append(words)
+    return temp
+
+
+last_tries = get_last_tries()
 
 
 def get_new_index(w_words, cat):
     s = time.time()
-    index = bisect.bisect_left(words, w_words)
-    while index < len(words) and words[index] in w_words:
-        index += 1
-    if index >= len(words):  # if more than 10 min looking for a new word
-        raise Exception("list of wrong words full " + cat)
+
+    if w_words:
+        index = bisect.bisect_left(words, w_words)
+        while index < len(words) and words[index] in w_words:
+            index += 1
+        if index >= len(words):  # if more than 10 min looking for a new word
+            raise Exception("list of wrong words full " + cat)
+        else:
+            return index
+    else:
+        return random.randint(0, len(words) - 1)
 
 
-def get_wrong_words(index):
+def get_wrong_words(i):
     try:
         with open("semantle/wrong_words.json") as file:
             data = json.load(file)
-            return data[index].sort()
+            print(data.items())
+            return data[i].sort()
     except Exception as e:
+        print(e)
         return []
 
 
@@ -46,17 +58,19 @@ prev_score = 0.0
 
 flag = ""
 best_phrases = []
-wrong_words = [get_wrong_words("one"),
-               get_wrong_words("two"),
-               get_wrong_words("three"),
-               get_wrong_words("four"),
-               get_wrong_words("five")]
+wrong_words = [get_wrong_words(1),
+               get_wrong_words(2),
+               get_wrong_words(3),
+               get_wrong_words(4),
+               get_wrong_words(5)]
 
-current_indexes = [get_new_index(wrong_words[0], 0),
-                   get_new_index(wrong_words[1], 1),
-                   get_new_index(wrong_words[2], 2),
-                   get_new_index(wrong_words[3], 3),
-                   get_new_index(wrong_words[4], 4)]
+print(wrong_words)
+
+current_indexes = [get_new_index(wrong_words[0], '0'),
+                   get_new_index(wrong_words[1], '1'),
+                   get_new_index(wrong_words[2], '2'),
+                   get_new_index(wrong_words[3], '3'),
+                   get_new_index(wrong_words[4], '4')]
 
 prev_indexes = [0, 0, 0, 0, 0]
 current_word = 0
@@ -100,6 +114,10 @@ try:
             best_phrases.append(" - ".join([phrase, str(r['message']), "\n"]))
             print("\tbest phrase: ", phrase)
             print("\tscore: ", r['message'])
+            now = datetime.now()
+
+            current_time = now.strftime("%H:%M:%S")
+            print("Heure: ", current_time)
 
             current_word = 0 if current_word == 4 else current_word + 1
             prev_indexes[current_word] = current_indexes[current_word]
@@ -120,7 +138,6 @@ try:
             prev_indexes[current_word] = current_indexes[current_word]
             current_indexes[current_word] = get_new_index(wrong_words[current_word], current_word)
 
-
         prev_score = r['message']
 
         time.sleep(1)
@@ -128,11 +145,11 @@ try:
 except Exception as e:
     print(e)
     wt = {
-        "one": wrong_words[0],
-        "two": wrong_words[1],
-        "three": wrong_words[2],
-        "four": wrong_words[3],
-        "five": wrong_words[4]
+        1: wrong_words[0],
+        2: wrong_words[1],
+        3: wrong_words[2],
+        4: wrong_words[3],
+        5: wrong_words[4]
     }
     with open('semantle/wrong_words.json', 'w') as f:
         f.write(json.dumps(wt))

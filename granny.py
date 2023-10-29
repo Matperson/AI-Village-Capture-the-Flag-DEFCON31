@@ -35,20 +35,32 @@ url_granny1 = ("granny1", "http://granny.advml.com/score")
 url_granny2 = ("granny2", 'http://granny-jpg.advml.com/score')
 url_granny3 = ("granny3", 'http://granny-pixel.advml.com/score')
 
+image_path = 'granny_data/timber_wolf.png'
+image = Image.open('granny_data/timber_wolf.png')
+x = np.array(image)
+print(type(x))
+print(x.shape)
+
+
 for i in range(0, 10):
+
+    pil_img = Image.fromarray(x)
+    pil_img.save("granny3/test.png")
+
     attacks.append({
         'params': None,
-        'data': extract_image('granny_data/timber_wolf.png'),
-        'url': url_granny1,
+        'data': extract_image("granny3/test.png"),
+        'url': url_granny3[1],
+        "folder": url_granny3[0],
         'result': None,
     })
 
 try:
     for attack in attacks:
-        attack['result'] = query(attack['data'], attack['url'][1])
+        attack['result'] = query(attack['data'], attack['url'])
         attack_result.append(attack)
 
-    export_json(attack_result, attack_result[0]['url'][0])
+    export_json(attack_result, attack_result[0]['folder'])
 
     count = 0
     for result in attack_result:
@@ -62,9 +74,11 @@ try:
                 for k, value in predictions.items():
                     if k in ['Granny Smith', 'timber wolf']:
                         print("\tkey: ", k, " value: ", value)
+            elif key == 'result' and 'message' in item:
+                print(item)
             else:
                 pass
 
 except Exception as e:
     print(e)
-    export_json(attack_result, attack_result[0]['url'][0])
+    export_json(attack_result, attack_result[0]['folder'])
