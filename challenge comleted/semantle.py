@@ -1,6 +1,6 @@
 import requests
 
-with open("semantle/3-to-9-letter-words.txt") as f:
+with open("../semantle/3-to-9-letter-words.txt") as f:
     words = [word.strip('\n') for word in f.readlines()]
 
 
