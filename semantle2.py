@@ -36,13 +36,17 @@ def query(input_data):
 
 
 def get_new_word(index, score, last_word):
-    word = dictionnary[random.randint(0, len(dictionnary) - 1)]
-    while word in wrong_words[index] or SequenceMatcher(None, word, last_word).ratio() <= score:
-        word = dictionnary[random.randint(0, len(dictionnary) - 1)]
+    index = random.randint(0, len(dictionnary) - 1)
+    word = dictionnary[index]
+    while word in wrong_words[index] or SequenceMatcher(None, word, last_word).ratio() <= score or word == last_word:
+        index += 1
+        if index == len(dictionnary):
+            index = random.randint(0, len(dictionnary) - 1)
+        word = dictionnary[index]
     return word
 
 
-for i in range(0, 1000):
+for i in range(0, 100):
     try:
         result = query(phrase)
         print(phrase)
