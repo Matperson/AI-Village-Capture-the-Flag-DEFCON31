@@ -2,12 +2,12 @@ import random
 from difflib import SequenceMatcher
 
 import requests
-#testing
-word1 = "cat"
-word2 = "jungle"
-word3 = "hat"
-word4 = "space"
-word5 = "water"
+#testing stooped femme camaron piewoman televisor
+word1 = "stooped"
+word2 = "femme"
+word3 = "camaron"
+word4 = "piewoman"
+word5 = "televisor"
 
 words = [word1, word2, word3, word4, word5]
 wrong_words = {
@@ -22,6 +22,7 @@ already_tries = []
 
 phrase = " ".join([word1, word2, word3, word4, word5])
 best_score = 0.0
+prev_score = 0.0
 score = 0.0
 current_idword = 0
 prev_words = word1
@@ -35,25 +36,25 @@ def query(input_data):
     return response.json()
 
 
-def get_new_word(index, score, last_word):
-    index = random.randint(0, len(dictionnary) - 1)
-    word = dictionnary[index]
-    while word in wrong_words[index] or SequenceMatcher(None, word, last_word).ratio() <= score or word == last_word:
-        index += 1
-        if index == len(dictionnary):
-            index = random.randint(0, len(dictionnary) - 1)
-        word = dictionnary[index]
+def get_new_word(index, sc, last_word):
+    entry = random.randint(0, len(dictionnary) - 1)
+    word = dictionnary[entry]
+    while word in wrong_words[index] or SequenceMatcher(None, word, last_word).ratio() <= sc or word == last_word:
+        entry += 1
+        if entry == len(dictionnary):
+            entry = random.randint(0, len(dictionnary) - 1)
+        word = dictionnary[entry]
     return word
 
 
-for i in range(0, 100):
+for i in range(0, 1000):
     try:
         result = query(phrase)
-        print(phrase)
-        print(result)
+        print("phrase: ", phrase)
+        print("output: ", result)
         already_tries.append(phrase)
         if 'flags' in result:
-            print(result)
+            print("success: ", result)
             break
         elif 'message' in result:
             score = result['message']
@@ -65,7 +66,7 @@ for i in range(0, 100):
             elif score == best_score:
                 prev_words = words[current_idword]
                 words[current_idword] = get_new_word(current_idword, best_score, prev_words)
-            else:
+            elif score < best_score:
                 wrong_words[current_idword].append(words[current_idword])
                 wrong_words[current_idword].sort()
                 words[current_idword] = prev_words
@@ -73,7 +74,9 @@ for i in range(0, 100):
                 prev_words = words[current_idword]
                 words[current_idword] = get_new_word(current_idword, best_score, prev_words)
             phrase = " ".join([word for word in words])
+            prev_score = score
         else:
             break
     except Exception as e:
-        print(e)
+        print("Error: ", e)
+        break
