@@ -1,9 +1,33 @@
+import random
+from difflib import SequenceMatcher
+
 import requests
 
-phrase = "{word1} {word2} {word3} {word4} {word5}"
+word1 = "cat"
+word2 = "jungle"
+word3 = "hat"
+word4 = "space"
+word5 = "water"
+
+words = [word1, word2, word3, word4, word5]
+wrong_words = {
+    0: [],
+    1: [],
+    2: [],
+    3: [],
+    4: [],
+}
+
+already_tries = []
+
+phrase = " ".join([word1, word2, word3, word4, word5])
+best_score = 0.0
+score = 0.0
+current_idword = 0
+prev_words = word1
 
 with open("semantle/3-to-9-letter-words.txt") as f:
-    words = [word.strip('\n') for word in f.readlines()]
+    dictionnary = [word.strip('\n') for word in f.readlines()]
 
 
 def query(input_data):
@@ -11,39 +35,41 @@ def query(input_data):
     return response.json()
 
 
-maxi = 0.0
+def get_new_word(index, score, last_word):
+    word = dictionnary[random.randint(0, len(dictionnary) - 1)]
+    while word in wrong_words[index] or SequenceMatcher(None, word, last_word).ratio() <= score:
+        word = dictionnary[random.randint(0, len(dictionnary) - 1)]
+    return word
 
-ind1 = 0
-ind2 = 0
-ind3 = 0
-ind4 = 0
-ind5 = 0
 
-flag = ""
-best_phrase = ""
-
-for one in range(0, len(words)):
-    for two in range(0, len(words)):
-        for three in range(0, len(words)):
-            for four in range(0, len(words)):
-                for five in range(0, len(words)):
-                    phrase = phrase.replace('{word1}', words[one]).replace('{word2}', words[two]).replace('{word3}', words[three]).replace('{word4}', words[four]).replace('{word5}', words[five])
-
-                    r = query(phrase)
-
-                    if 'flag' in r:
-                        print(r)
-                        flag = r['flag']
-                        break
-
-                    elif 'message' in r and \
-                            isinstance(r['message'], float) and \
-                            r['message'] > maxi:
-                        maxi = r['message']
-                        best_phrase = phrase
-                        print("\tbest phrase: ", best_phrase)
-                        print("\tscore: ", r['message'])
-                    else:
-                        pass
-
-print(flag)
+for i in range(0, 1000):
+    try:
+        result = query(phrase)
+        print(phrase)
+        print(result)
+        already_tries.append(phrase)
+        if 'flags' in result:
+            print(result)
+            break
+        elif 'message' in result:
+            score = result['message']
+            if score > best_score:
+                best_score = score
+                current_idword = 0 if current_idword == 4 else current_idword + 1
+                prev_words = words[current_idword]
+                words[current_idword] = get_new_word(current_idword, best_score, prev_words)
+            elif score == best_score:
+                prev_words = words[current_idword]
+                words[current_idword] = get_new_word(current_idword, best_score, prev_words)
+            else:
+                wrong_words[current_idword].append(words[current_idword])
+                wrong_words[current_idword].sort()
+                words[current_idword] = prev_words
+                current_idword = 0 if current_idword == 4 else current_idword + 1
+                prev_words = words[current_idword]
+                words[current_idword] = get_new_word(current_idword, best_score, prev_words)
+            phrase = " ".join([word for word in words])
+        else:
+            break
+    except Exception as e:
+        print(e)
