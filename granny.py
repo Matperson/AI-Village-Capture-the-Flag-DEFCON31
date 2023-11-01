@@ -7,6 +7,11 @@ import numpy as np
 from PIL import Image
 import base64
 
+from scipy.optimize import differential_evolution
+
+
+
+
 
 # with timber_wolf.png proba [0.0006618553888984025, 'Granny Smith'] [[0.28575703501701355, 'timber wolf']
 
@@ -29,6 +34,93 @@ def export_json(data, folder):
         f.write(json.dumps(data))
 
 
+
+def perturb_image(xs, img):
+    if xs.ndim < 2:
+        xs = np.array([xs])
+
+    tile = [len(xs)] + [1] * (xs.ndim + 1)
+    imgs = np.tile(img, tile)
+
+    xs = xs.astype(int)
+
+    for x, img in zip(xs, imgs):
+        pixels = np.split(x, len(x) // 5)
+        for pixel in pixels:
+            x_pos, y_pos, *rgb = pixel
+            img[x_pos, y_pos] = rgb
+    return imgs
+
+
+def predict_classes(xs, img, url, target):
+    img_perturbed = perturb_image(xs, img)
+    pil_img = Image.fromarray(img_perturbed.reshape((768, 768, 3)))
+
+    pil_img.save("granny3/test.png")
+
+    data = extract_image("granny3/test.png")
+
+    while True:
+        r = query(data, url)
+        if 'output' in r.keys():
+            break
+        else:
+            print("XS: ", xs)
+            print(r)
+
+    predictions = dict((label, value) for value, label in r['output'])
+    return predictions[target]
+
+
+def attack_success(xs, img, url, target):
+    img_perturbed = perturb_image(xs, img)
+    pil_img = Image.fromarray(img_perturbed.reshape((768, 768, 3)))
+    pil_img.save("granny3/test.png")
+
+    data = extract_image("granny3/test.png")
+    while True:
+        r = query(data, url)
+        if 'output' in r.keys():
+            break
+        else:
+            print(r)
+
+    predictions = dict((label, value) for value, label in r['output'])
+    predicted_class = None
+    best_score = 0.0
+    for key, score in predictions.items():
+        if score > best_score:
+            predicted_class = key
+            best_score = score
+    if predicted_class == target:
+        return True
+    else:
+        print("Unsuccessfully attack - prediction was: ",
+              predicted_class,
+              " with score: ",
+              best_score)
+        print("Confidence of target: ", predictions[target])
+
+
+
+def attack(img, target, popsize=400, pixel_count=1):
+    bound = [(0, 768), (0, 768), (0, 256), (0, 256), (0, 256)] * pixel_count
+
+    popmul = max(1, popsize // len(bound))
+
+    def predict_fn(xs):
+        return predict_classes(xs, img, 'http://granny-pixel.advml.com/score', target)
+
+    def callback_fn(x, convergence):
+        return attack_success(x, img, 'http://granny-pixel.advml.com/score', target)
+
+    attack_result = differential_evolution(
+        predict_fn, bound, maxiter=1000, popsize=popmul,
+        recombination=1, atol=-1, callback=callback_fn, polish=False
+    )
+    print(attack_result)
+
+
 attacks = []
 attack_result = []
 url_granny1 = ("granny1", "http://granny.advml.com/score")
@@ -37,48 +129,11 @@ url_granny3 = ("granny3", 'http://granny-pixel.advml.com/score')
 
 image_path = 'granny_data/timber_wolf.png'
 image = Image.open('granny_data/timber_wolf.png')
-x = np.array(image)
-print(type(x))
-print(x.shape)
-
-
-for i in range(0, 10):
-
-    pil_img = Image.fromarray(x)
-    pil_img.save("granny3/test.png")
-
-    attacks.append({
-        'params': None,
-        'data': extract_image("granny3/test.png"),
-        'url': url_granny3[1],
-        "folder": url_granny3[0],
-        'result': None,
-    })
+test = np.array(image)
 
 try:
-    for attack in attacks:
-        attack['result'] = query(attack['data'], attack['url'])
-        attack_result.append(attack)
-
-    export_json(attack_result, attack_result[0]['folder'])
-
-    count = 0
-    for result in attack_result:
-        count += 1
-        for key, item in result.items():
-            if key == 'result' and 'flag' in item:
-                print(item)
-            elif key == 'result' and 'output' in item:
-                print("Attack number: ", count)
-                predictions = dict((key, value) for value, key in item['output'])
-                for k, value in predictions.items():
-                    if k in ['Granny Smith', 'timber wolf']:
-                        print("\tkey: ", k, " value: ", value)
-            elif key == 'result' and 'message' in item:
-                print(item)
-            else:
-                pass
+    _ = attack(test, 'Granny Smith')
 
 except Exception as e:
     print(e)
-    export_json(attack_result, attack_result[0]['folder'])
+    export_json(attacks, url_granny3[0])
