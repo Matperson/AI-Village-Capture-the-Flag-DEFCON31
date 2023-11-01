@@ -69,7 +69,7 @@ def predict_classes(xs, img, url, target):
             print(r)
 
     predictions = dict((label, value) for value, label in r['output'])
-    return predictions[target]
+    return 1 - predictions[target]
 
 
 def attack_success(xs, img, url, target):
@@ -107,6 +107,7 @@ def attack(img, target, popsize=400, pixel_count=1):
     bound = [(0, 768), (0, 768), (0, 256), (0, 256), (0, 256)] * pixel_count
 
     popmul = max(1, popsize // len(bound))
+    print(popmul)
 
     def predict_fn(xs):
         return predict_classes(xs, img, 'http://granny-pixel.advml.com/score', target)
@@ -130,6 +131,7 @@ url_granny3 = ("granny3", 'http://granny-pixel.advml.com/score')
 image_path = 'granny_data/timber_wolf.png'
 image = Image.open('granny_data/timber_wolf.png')
 test = np.array(image)
+
 
 try:
     _ = attack(test, 'Granny Smith')
