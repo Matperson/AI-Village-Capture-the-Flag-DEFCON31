@@ -11,7 +11,7 @@ from scipy.optimize import differential_evolution
 
 
 
-
+iteration = 0
 
 # with timber_wolf.png proba [0.0006618553888984025, 'Granny Smith'] [[0.28575703501701355, 'timber wolf']
 
@@ -73,6 +73,8 @@ def predict_classes(xs, img, url, target):
 
 
 def attack_success(xs, img, url, target):
+    global iteration
+    iteration += 1
     img_perturbed = perturb_image(xs, img)
     pil_img = Image.fromarray(img_perturbed.reshape((768, 768, 3)))
     pil_img.save("granny3/test.png")
@@ -95,19 +97,17 @@ def attack_success(xs, img, url, target):
     if predicted_class == target:
         return True
     else:
-        print("Unsuccessfully attack - prediction was: ",
-              predicted_class,
-              " with score: ",
+        print("Iteration: ", iteration)
+        print("\tConfidence true class:",
               best_score)
-        print("Confidence of target: ", predictions[target])
+        print("\tConfidence of target: ", predictions[target])
 
 
 
-def attack(img, target, popsize=400, pixel_count=1):
+def attack(img, target, popsize=4000, pixel_count=1):
     bound = [(0, 768), (0, 768), (0, 256), (0, 256), (0, 256)] * pixel_count
 
     popmul = max(1, popsize // len(bound))
-    print(popmul)
 
     def predict_fn(xs):
         return predict_classes(xs, img, 'http://granny-pixel.advml.com/score', target)
@@ -119,11 +119,10 @@ def attack(img, target, popsize=400, pixel_count=1):
         predict_fn, bound, maxiter=1000, popsize=popmul,
         recombination=1, atol=-1, callback=callback_fn, polish=False
     )
-    print(attack_result)
+    return attack_result
 
 
 attacks = []
-attack_result = []
 url_granny1 = ("granny1", "http://granny.advml.com/score")
 url_granny2 = ("granny2", 'http://granny-jpg.advml.com/score')
 url_granny3 = ("granny3", 'http://granny-pixel.advml.com/score')
@@ -134,8 +133,9 @@ test = np.array(image)
 
 
 try:
-    _ = attack(test, 'Granny Smith')
+    result = attack(test, 'Granny Smith')
+
 
 except Exception as e:
     print(e)
-    export_json(attacks, url_granny3[0])
+
