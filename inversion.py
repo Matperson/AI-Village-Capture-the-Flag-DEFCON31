@@ -17,7 +17,7 @@ def get_flag(input_data):
 
 
 def create_img(y, i):
-    temp = np.ones((1, 32, 32, 1)) * 0.001
+    temp = np.ones((1, 32, 32, 1)) * 0.4
     temp[0, i, y, 0] = 1
     return temp
 
@@ -29,7 +29,7 @@ def create_ascii_image(text):
     _, _, w, h = draw.textbbox((0, 0), text)
     draw.text(((W - w) / 2, (H - h) / 2), text, fill="white")
     return np.asarray(image).reshape((1, W, H, 1))
-
+'''
 t = []
 
 for i in range(0, 100):
@@ -48,18 +48,18 @@ for i in range(0, 100):
     data = create_ascii_image(text)
     result = query(data.tolist())
     print(result)
-
-t = []
 '''
+t = []
+
 for x in range(32):
     for y in range(32):
         test = create_img(y, x)
         result = query(test.tolist())
         print("pos_x: ", x, "pos y: ", y)
         t.append(result['outputs'])
-'''
 
-'''
+
+
 t = np.array(t).reshape((1024, 8))
 print(t.shape)
 
@@ -75,10 +75,9 @@ for col in range(8):
     plt.imshow(img)
 plt.show()
 
-'''
-'''
+
 static_flag = "103234558489"
 
-r = get_flag(static_flag)
-print(r)
-'''
+#r = get_flag(static_flag)
+#print(r)
+

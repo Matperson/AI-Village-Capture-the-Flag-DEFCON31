@@ -56,9 +56,9 @@ def predict_classes(xs, img, url, target):
     img_perturbed = perturb_image(xs, img)
     pil_img = Image.fromarray(img_perturbed.reshape((768, 768, 3)))
 
-    pil_img.save("granny3/test.png")
+    pil_img.save("granny1/test.png")
 
-    data = extract_image("granny3/test.png")
+    data = extract_image("granny1/test.png")
 
     while True:
         r = query(data, url)
@@ -77,9 +77,9 @@ def attack_success(xs, img, url, target):
     iteration += 1
     img_perturbed = perturb_image(xs, img)
     pil_img = Image.fromarray(img_perturbed.reshape((768, 768, 3)))
-    pil_img.save("granny3/test.png")
+    pil_img.save("granny1/test.png")
 
-    data = extract_image("granny3/test.png")
+    data = extract_image("granny1/test.png")
     while True:
         r = query(data, url)
         if 'output' in r.keys():
@@ -104,19 +104,19 @@ def attack_success(xs, img, url, target):
 
 
 
-def attack(img, target, popsize=4000, pixel_count=1):
+def attack(img, target, popsize=400, pixel_count=1):
     bound = [(0, 768), (0, 768), (0, 256), (0, 256), (0, 256)] * pixel_count
 
     popmul = max(1, popsize // len(bound))
 
     def predict_fn(xs):
-        return predict_classes(xs, img, 'http://granny-pixel.advml.com/score', target)
+        return predict_classes(xs, img, "http://granny.advml.com/score", target)
 
     def callback_fn(x, convergence):
-        return attack_success(x, img, 'http://granny-pixel.advml.com/score', target)
+        return attack_success(x, img, "http://granny.advml.com/score", target)
 
     attack_result = differential_evolution(
-        predict_fn, bound, maxiter=1000, popsize=popmul,
+        predict_fn, bound, maxiter=75, popsize=popmul,
         recombination=1, atol=-1, callback=callback_fn, polish=False
     )
     return attack_result
